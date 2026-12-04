@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestión Camping G04</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+/* VOICE: herramienta de recepción, tranquila y precisa, como la app WPF del Hito.
+   IDEA: la propia aplicación de escritorio: cabecera verde, menú lateral, lista + ficha, barra de estado.
+   PICTURE: la app funcionando es la imagen; el plano del camping en Inicio.
+   COLOUR and TYPE: verde bosque dominante, blanco, acento ámbar; estados semánticos siempre con texto. Figtree.
+   LAYOUT: ventana de app a pantalla completa; lista y ficha en columnas, apiladas en móvil. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f3,#0f1a14);--sup:light-dark(#fff,#16251c);--suave:light-dark(#e8eee9,#1f3327);--linea:light-dark(#d3ddd5,#2d4637);--ink:light-dark(#1d2b22,#e3ece5);--sec:light-dark(#5c6b61,#a5b8aa);--cab:light-dark(#2f6b45,#1d4a2f);--verde:light-dark(#2f7a4b,#5fb57f);--sel:light-dark(#dcefe2,#24412f);--err:light-dark(#b3261e,#f2a49d);--amb:#c77a1e;
+--libre:light-dark(#dff1e3,#21402b);--blibre:#43a047;--ocu:light-dark(#fbe0de,#4a2524);--bocu:#d32f2f;--lim:light-dark(#fdf3cf,#45401f);--blim:#e2b53a;--rep:light-dark(#fde6cf,#4a3420);--brep:#ef8a2b;--cur:light-dark(#dce8f5,#23384a);--bcur:#3f7fbf;--gris:#9aa19a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Figtree,'Segoe UI',Arial,sans-serif;overflow-x:clip}
+body.grande{font-size:17px}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#login{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 0,var(--sel),var(--bg) 60%)}
+.caja{width:min(400px,100%);background:var(--sup);border:1px solid var(--linea);border-radius:14px;padding:32px 28px;box-shadow:0 10px 30px #0002}
+.logo{width:72px;height:72px;border-radius:50%;background:var(--cab);display:grid;place-items:center;margin:0 auto 10px}
+.caja h1{font-size:24px;text-align:center;margin:0 0 22px;color:var(--verde)}
+.fila{display:flex;gap:8px;align-items:center}
+.campo{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.campo label{font-size:13px;color:var(--sec);display:flex;gap:6px;align-items:center}
+input,select,textarea{background:var(--sup);border:1px solid var(--linea);border-radius:6px;padding:8px 10px;min-height:38px;width:100%}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--verde);outline-offset:1px}
+textarea{min-height:64px;resize:vertical}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--linea);background:var(--sup);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--suave)}.btn:disabled{opacity:.5;cursor:default}
+.btn.pri{background:var(--verde);border-color:var(--verde);color:#fff}.btn.pri:hover{filter:brightness(1.08)}
+.btn.ico{padding:8px;min-width:40px;justify-content:center}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.error{color:var(--err);display:flex;gap:6px;align-items:center;justify-content:center;margin:6px 0}
+.nota{font-size:13px;color:var(--sec);text-align:center;margin-top:16px}
+</style>
+<section id="login">
+<form class="caja" id="fLogin" autocomplete="off">
+<div class="logo"><svg class="i" style="width:38px;height:38px;color:#fff" viewBox="0 0 24 24"><path d="M3 20h18M12 4 4 20M12 4l8 16M12 4v16M9 20l3-6 3 6"/></svg></div>
+<h1>Gestión Camping</h1>
+<div class="campo"><label for="lUsuario">Usuario</label><input id="lUsuario" autocomplete="username"></div>
+<div class="campo"><label for="lClave">Contraseña</label><div class="fila"><input id="lClave" type="password" autocomplete="current-password"><button type="button" class="btn ico" id="ojo" aria-label="Mostrar u ocultar la contraseña" title="Mostrar u ocultar la contraseña"></button></div></div>
+<p class="error" id="lError" hidden role="alert"></p>
+<div class="fila" style="justify-content:center;margin-top:10px"><button class="btn pri" type="submit">Iniciar sesión</button></div>
+<p class="nota">Prototipo con datos de prueba. Cuentas: <b>admin / admin</b> · <b>maria / 1234</b></p>
+</form>
+</section>
+
+<style>
+#app{display:grid;grid-template-rows:56px 1fr 32px;height:100vh}
+header{background:var(--cab);color:#fff;display:flex;align-items:center;gap:12px;padding:0 12px}
+header .tit{font-weight:800;font-size:18px;flex:1}
+.av{width:34px;height:34px;border-radius:50%;background:var(--verde);border:2px solid #fff;display:grid;place-items:center;font-weight:700;font-size:13px}
+.usu{line-height:1.15;font-size:13px}.usu b{font-size:14px}
+header .btn{background:transparent;color:#fff;border-color:#ffffff66}header .btn:hover{background:#ffffff22}
+.cuerpo{display:grid;grid-template-columns:auto 1fr;min-height:0}
+nav{background:var(--sup);border-right:1px solid var(--linea);display:flex;flex-direction:column;padding:8px 6px;gap:2px;width:190px;transition:width .2s}
+nav.plegado{width:58px}nav.plegado span{display:none}
+nav button{display:flex;align-items:center;gap:12px;border:0;background:none;padding:10px 12px;border-radius:8px;cursor:pointer;text-align:left;min-height:44px}
+nav button:hover{background:var(--suave)}nav button[aria-current=page]{background:var(--sel);font-weight:700;color:var(--verde)}
+nav hr{border:0;border-top:1px solid var(--linea);margin:auto 4px 6px}
+main{overflow:auto;padding:16px 20px}
+footer{background:var(--suave);border-top:1px solid var(--linea);display:flex;align-items:center;gap:8px;padding:0 14px;font-size:13px;color:var(--sec)}
+footer #estado{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}footer.err #estado{color:var(--err)}
+@media(max-width:700px){nav{width:58px}nav span{display:none}.usu{display:none}header .tit{font-size:15px}main{padding:12px}}
+</style>
+<div id="app" hidden>
+<header>
+<button class="btn ico" id="bMenu" aria-label="Plegar o desplegar el menú" title="Menú"></button>
+<div class="tit">Gestión Camping</div>
+<div class="av" id="avatar"></div><div class="usu"><b id="uNombre"></b><br>Último acceso: <span id="uAcceso"></span></div>
+<button class="btn ico" id="bAyudaCab" aria-label="Ayuda de esta pantalla (F1)" title="Ayuda de esta pantalla (F1)"></button>
+<button class="btn" id="bSalir"></button>
+</header>
+<div class="cuerpo">
+<nav id="menu" aria-label="Secciones"></nav>
+<main id="zona"></main>
+</div>
+<footer><span id="estadoIco"></span><span id="estado">Estado del sistema: conectado (datos de prueba cargados)</span><span>App v1.0 · web</span></footer>
+</div>
+
+<style>
+.cabv{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;margin-bottom:14px}
+.cabv h2{margin:0;font-size:26px;line-height:1.1;color:var(--verde)}
+.cont{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.pt{width:12px;height:12px;border-radius:50%;display:inline-block;border:1px solid #0002;flex:none}
+.seg{display:flex}.seg button{border:1px solid var(--linea);background:var(--sup);padding:7px 14px;cursor:pointer;margin-left:-1px;min-height:38px}
+.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}.seg button[aria-pressed=true]{background:var(--sel);font-weight:700}
+.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:18px;align-items:start}
+@media(max-width:1000px){.split{grid-template-columns:minmax(0,1fr)}}
+.barra{display:flex;gap:8px;margin-bottom:8px;position:relative}
+.buscar{flex:1;position:relative}.buscar input{border-radius:20px;padding-left:34px}.buscar svg{position:absolute;left:10px;top:10px;color:var(--sec)}
+.pop{position:absolute;top:44px;left:0;z-index:5;background:var(--sup);border:1px solid var(--linea);border-radius:8px;padding:12px 16px;box-shadow:0 8px 20px #0003;min-width:200px}
+.pop b{display:block;margin:6px 0 4px;color:var(--verde)}.pop label{display:flex;gap:8px;align-items:center;padding:3px 0;cursor:pointer}.pop input{width:auto;min-height:0}
+.tabla{background:var(--sup);border:1px solid var(--linea);border-radius:8px;overflow:auto;max-height:calc(100vh - 290px);min-height:200px}
+table{border-collapse:collapse;width:100%}
+th{position:sticky;top:0;background:var(--suave);text-align:left;font-weight:600;padding:8px 10px;border-bottom:1px solid var(--linea);cursor:pointer;white-space:nowrap;user-select:none}
+td{padding:7px 10px;border-bottom:1px solid var(--linea);white-space:nowrap}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--suave)}tbody tr[aria-selected=true]{background:var(--sel);font-weight:600}
+.acc{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.ficha h3.ft{margin:0;font-size:20px}
+.fcab{position:sticky;top:-16px;z-index:3;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:8px 0 10px}
+fieldset{border:1px solid var(--linea);border-radius:8px;background:var(--sup);margin:0 0 12px;padding:6px 14px 12px}
+legend{font-weight:700;color:var(--verde);padding:0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px 12px}
+.ancho{grid-column:1/-1}
+.f{display:flex;flex-direction:column;gap:3px;margin-top:6px}
+.f>label{font-size:13px;color:var(--sec);display:flex;gap:6px;align-items:center}
+.f.mal>label{color:var(--err);font-weight:600}.f.mal input,.f.mal select,.f.mal textarea,.f.mal .lv{border:2px solid var(--err);border-radius:6px}
+.f .msg{color:var(--err);font-size:13px}
+.bang{width:16px;height:16px;border-radius:50%;background:var(--err);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;cursor:help}
+.checks{display:flex;flex-wrap:wrap;gap:6px 18px;padding-top:4px}.checks label{display:flex;gap:6px;align-items:center;cursor:pointer}.checks input{width:auto;min-height:0}
+.lv .it{display:flex;justify-content:space-between;align-items:center;background:var(--suave);border-radius:5px;padding:3px 4px 3px 10px;margin-top:4px}
+.lv .it button{border:0;background:none;cursor:pointer;color:var(--sec);min-height:28px;min-width:28px}
+.pie{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+.importe{background:var(--suave);border-radius:6px;padding:8px 12px}.importe b{font-size:20px;color:var(--verde)}
+.sub{font-size:13px;color:var(--sec)}
+</style>
+
+<style>
+.ini{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px}
+@media(max-width:1000px){.ini{grid-template-columns:minmax(0,1fr)}}
+.tarj{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.tarj div{border-radius:10px;padding:12px 16px;border:1px solid #0001}.tarj b{display:block;font-size:30px;line-height:1}
+.plano{background:light-dark(#e9f1e4,#18291e);border:1px solid var(--linea);border-radius:12px;padding:16px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(70px,.9fr);gap:10px}
+.cel{border-radius:8px;border:2px solid;padding:8px 4px;text-align:center;font-weight:700;cursor:pointer;min-height:56px;display:flex;flex-direction:column;justify-content:center;font-size:14px}
+.cel small{font-weight:400;font-size:11px}
+.cel:hover{transform:translateY(-1px);box-shadow:0 3px 8px #0002}
+.zona{background:var(--gris);color:#fff;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:13px;text-align:center;padding:4px}
+.mov h3{margin:14px 0 6px;font-size:18px}.mov .tabla{max-height:none;min-height:0}
+.cal{overflow:auto;background:var(--sup);border:1px solid var(--linea);border-radius:8px;max-height:calc(100vh - 260px)}
+.cal table{width:auto}.cal th,.cal td{padding:0;border-right:1px solid var(--linea);min-width:34px;height:32px;text-align:center;font-size:12px;cursor:default}
+.cal th:first-child,.cal td:first-child{position:sticky;left:0;background:var(--suave);min-width:62px;z-index:2;font-weight:700;padding:0 6px}
+.cal td.libre{cursor:pointer}.cal td.libre:hover{background:var(--sel)}.cal .fin{background:var(--suave)}.cal .hoy{box-shadow:inset 2px 0 #c2185b,inset -2px 0 #c2185b}
+.barra-r{display:block;height:24px;margin:0 1px;border-radius:5px;border:1px solid;font-size:11px;line-height:22px;padding:0 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;cursor:pointer}
+.ley{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin:8px 0}.ley span{display:flex;gap:6px;align-items:center}.ley i{width:18px;height:12px;border-radius:3px;border:1px solid}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:8px;background:var(--suave);aspect-ratio:16/10}
+.gal>*{flex:0 0 100%;scroll-snap-align:start;width:100%;height:100%;overflow:hidden}.gal img,.gal svg{width:100%;height:100%;object-fit:contain;display:block}
+.minis{display:flex;gap:8px;overflow-x:auto;margin-top:8px}.minis button{border:2px solid transparent;padding:0;border-radius:6px;cursor:pointer;flex:none;width:96px;height:60px;overflow:hidden;background:var(--suave)}
+.minis button[aria-current=true]{border-color:var(--verde)}.minis img,.minis svg{width:100%;height:100%;object-fit:cover}
+.foto{width:120px;height:120px;border-radius:8px;background:var(--suave);border:1px solid var(--linea);display:grid;place-items:center;overflow:hidden;color:var(--sec)}.foto img{width:100%;height:100%;object-fit:cover}
+dialog{border:1px solid var(--linea);border-radius:12px;background:var(--sup);color:var(--ink);padding:0;width:min(480px,94vw);box-shadow:0 20px 50px #0005}
+dialog::backdrop{background:#0006}
+.dcuerpo{padding:22px 24px;display:flex;gap:16px}.dcuerpo h3{margin:0 0 8px;font-size:19px}.dcuerpo p{margin:0;white-space:pre-line}
+.dpie{background:var(--suave);padding:12px 16px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;border-radius:0 0 12px 12px}
+.aviso{width:40px;height:40px;border-radius:50%;background:var(--rep);color:var(--brep);display:grid;place-items:center;flex:none;font-weight:800;font-size:20px}
+.ayuda{width:min(760px,94vw)}.ayuda .dcuerpo{display:grid;grid-template-columns:200px 1fr;gap:16px;max-height:70vh}
+.ayuda nav{width:auto;border:0;padding:0;background:none}.ayuda .txt{overflow:auto;white-space:pre-line}
+@media(max-width:600px){.ayuda .dcuerpo{grid-template-columns:1fr}}
+</style>
+
+<dialog id="dlg"><div class="dcuerpo"><div class="aviso" id="dIco">!</div><div><h3 id="dTit"></h3><p id="dMsg"></p></div></div><div class="dpie" id="dBotones"></div></dialog>
+<dialog id="dlgAyuda" class="ayuda"><div class="dcuerpo"><nav id="ayTemas"></nav><div class="txt"><h3 id="ayTit"></h3><div id="ayTxt"></div></div></div><div class="dpie"><button class="btn" id="ayCerrar">Cerrar</button></div></dialog>
+<dialog id="dlgAjustes"><div class="dcuerpo" style="display:block"><h3>Ajustes</h3>
+<div class="campo"><label>Tema</label><div class="checks" id="ajTema"><label><input type="radio" name="tema" value=""> Del sistema</label><label><input type="radio" name="tema" value="light"> Claro</label><label><input type="radio" name="tema" value="dark"> Oscuro</label></div></div>
+<div class="campo"><label>Tamaño del texto</label><div class="checks" id="ajTam"><label><input type="radio" name="tam" value=""> Normal</label><label><input type="radio" name="tam" value="grande"> Grande</label></div></div></div>
+<div class="dpie"><button class="btn pri" id="ajOk">Aceptar</button><button class="btn" id="ajCancel">Cancelar</button></div></dialog>
+
+<script>
+{
+const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IC={menu:'M4 6h16M4 12h16M4 18h16',home:'M3 11 12 4l9 7M5 10v10h14V10',cal:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',cabin:'M3 12 12 4l9 8M5 11v9h14v-9M10 20v-5h4v5',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',users:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a7 7 0 0 1 14 0v1M16 3a4 4 0 0 1 0 8M22 21v-1a6 6 0 0 0-4-5.6',act:'M3 12h4l3-8 4 16 3-8h4',gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z',help:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01',info:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01',out:'M9 21H5V3h4M16 17l5-5-5-5M21 12H9',plus:'M12 5v14M5 12h14',trash:'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14',save:'M5 3h11l3 3v15H5zM8 3v6h8V3M8 21v-7h8v7',x:'M6 6l12 12M18 6 6 18',filter:'M3 5h18l-7 8v6l-4 2v-8z',search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',ok:'M5 12l5 5 9-10',warn:'M12 3 2 21h20zM12 10v5M12 18h.01',prev:'M15 18l-6-6 6-6',next:'M9 18l6-6-6-6',up:'M12 19V5M5 12l7-7 7 7'};
+const ico=(n,s='')=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true" ${s}><path d="${IC[n]}"/></svg>`;
+const HOY=new Date();HOY.setHours(0,0,0,0);
+const dia=n=>{const d=new Date(HOY);d.setDate(d.getDate()+n);return d};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const deIso=s=>{if(!s)return null;const[a,m,d]=s.split('-').map(Number);return new Date(a,m-1,d)};
+const fmt=d=>d?`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`:'';
+const noches=(a,b)=>Math.round((b-a)/864e5);
+const eur=n=>n.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+
+/* ------------------------------------------------------------------ datos de prueba */
+const EA=['Libre','Ocupado','En limpieza','En reparación'], ER=['Pendiente','Confirmada','En curso','Finalizada'];
+const COL={Libre:['--libre','--blibre'],Ocupado:['--ocu','--bocu'],'En limpieza':['--lim','--blim'],'En reparación':['--rep','--brep'],Pendiente:['--rep','--brep'],Confirmada:['--libre','--blibre'],'En curso':['--cur','--bcur'],Finalizada:['--suave','--gris'],Completa:['--libre','--blibre'],'Solo mañanas':['--lim','--blim'],'Solo tardes':['--lim','--blim'],Inactivo:['--ocu','--bocu']};
+const pt=e=>`<span class="pt" style="background:var(${(COL[e]||COL.Finalizada)[1]})"></span>`;
+const CATS=['Pequeña','Mediana','Deluxe','Autocaravana'], CAP={Pequeña:2,Mediana:4,Deluxe:6,Autocaravana:4};
+const TAR={Pequeña:[12,16,22],Mediana:[15,20,28],Deluxe:[22,30,42],Autocaravana:[18,25,34]};
+const UBI=['Entrada / Piscina','Zona Restauración','Cerca de Aseos','Zona Sombra Norte','Cerca Fregaderos','Ribera / Embarcadero','Zona Bosque'];
+const temporada=d=>{const m=d.getMonth()+1;return m==7||m==8?2:(m>=4&&m<=6)||m==9?1:0};
+const TEMP=['baja','media','alta'];
+const parcelas=[['P-01','Autocaravana',70,'Entrada / Piscina','Libre','luz desague agua setos',0,0],['P-02','Deluxe',150,'Zona Restauración','Libre','luz agua desague setos sombra',0,1],['P-03','Pequeña',35,'Cerca de Aseos','Ocupado','luz',0,2],['P-04','Mediana',85,'Zona Sombra Norte','Ocupado','luz agua sombra',0,3],['P-05','Autocaravana',75,'Cerca Fregaderos','En reparación','luz agua desague',0,4],['P-06','Mediana',90,'Zona Bosque','Libre','luz sombra',1,4],['P-07','Pequeña',40,'Ribera / Embarcadero','Ocupado','luz',3,4],['P-08','Deluxe',140,'Ribera / Embarcadero','Ocupado','luz agua desague setos',4,4],['P-09','Mediana',80,'Zona Bosque','En reparación','luz agua sombra',5,0]]
+ .map(([codigo,categoria,tamano,ubicacion,estado,serv,fila,col])=>({codigo,categoria,tamano,ubicacion,estado,servicios:serv.split(' '),fila,col}));
+const TIPOS=['Cabaña Nórdica','Bungalow Familiar','Cabaña Romántica','Bungalow Deluxe'];
+const DESC=['Cabaña de madera totalmente equipada con porche exterior y jardín.','Bungalow amplio con dos dormitorios, salón-cocina y terraza cubierta.','Cabaña para dos personas con cama de matrimonio y vistas al bosque.','Bungalow de tres dormitorios con dos baños, barbacoa y climatización.'];
+const bungalows=[['B-01',1,'Ocupado','Entrada / Piscina',1,0],['B-02',2,'Ocupado','Entrada / Piscina',1,1],['B-03',3,'Libre','Zona Bosque',1,2],['B-04',4,'Libre','Zona Restauración',1,3],['B-05',1,'Libre','Cerca de Aseos',3,0],['B-06',2,'Ocupado','Cerca de Aseos',3,1],['B-07',3,'En limpieza','Zona Sombra Norte',3,2],['B-08',1,'En limpieza','Zona Sombra Norte',3,3],['B-09',2,'Ocupado','Zona Bosque',4,0],['B-10',4,'En reparación','Zona Bosque',4,1],['B-11',1,'En limpieza','Cerca Fregaderos',4,2],['B-12',2,'Ocupado','Cerca Fregaderos',4,3],['B-13',3,'Ocupado','Ribera / Embarcadero',5,1],['B-14',2,'Libre','Ribera / Embarcadero',5,2],['B-15',4,'Ocupado','Ribera / Embarcadero',5,3]]
+ .map(([codigo,m,estado,ubicacion,fila,col])=>({codigo,tipo:TIPOS[m-1],tamano:[45,65,30,80][m-1],capacidad:[4,6,2,8][m-1],precio:[85,120,65,150][m-1],estancia:m==4?3:2,estado,ubicacion,fila,col,descripcion:DESC[m-1],equip:['menaje','micro','ropa',...(m!=3?['wifi']:[]),...(m==4?['clima']:[])],fotos:['a','b','c'].map(v=>'svg:'+m+v)}));
+const R=(id,aloj,e,s,titular,ocup,estado,hl,hs,tel,extra={})=>({id,aloj,entrada:dia(e),salida:dia(s),titular,ocupantes:ocup,estado,hLlegada:hl,hSalida:hs,correo:'',telefonos:tel,cuna:false,movilidad:false,menaje:false,obs:'',...extra});
+const reservas=[R('R-101','B-04',5,11,'Martín Pérez López',4,'Confirmada','14:00','11:30',['612 345 678','610 987 543'],{correo:'martin.perez@correo.es',menaje:true,obs:'Vajilla infantil irrompible'}),R('R-102','P-01',2,5,'Ana Belén Gil',2,'Pendiente','17:00','12:00',['633 120 450']),R('R-103','B-04',14,24,'Familia Dubois',6,'Confirmada','18:00','10:00',['+33 6 12 34 56 78'],{cuna:true}),R('R-104','P-02',8,10,'Jorge Sánchez',3,'Confirmada','16:00','12:00',['644 555 120']),
+R('R-105','P-02',0,4,'Raúl Ortega',2,'Confirmada','16:00','12:00',['699 300 200']),R('R-106','B-14',0,7,'Julia López',3,'Confirmada','19:30','11:00',['655 789 012'],{cuna:true}),R('R-107','B-05',0,3,'Marta Pérez',2,'Pendiente','08:00','12:00',['611 222 333']),R('R-108','P-04',-4,0,'Sara Kong',2,'En curso','15:00','10:30',['622 110 330']),R('R-109','B-02',-6,0,'Lucía Díaz',5,'En curso','17:30','21:30',['688 450 321'],{movilidad:true}),
+R('R-110','P-03',-2,3,'Alejandro Pereira',2,'En curso','16:00','12:00',['600 100 200']),R('R-111','B-01',-1,5,'Anna Volk',3,'En curso','18:00','11:00',['+49 151 2345678']),R('R-112','B-06',-3,2,'Javier Romero',5,'En curso','16:30','12:00',['677 888 999']),R('R-113','B-09',-5,4,'Daniel Poirier',4,'En curso','19:00','10:00',['+33 7 98 76 54 32']),R('R-114','P-07',-1,6,'Miguel Alcázar',2,'En curso','13:00','12:00',['666 777 888']),R('R-115','B-12',-2,1,'Carmen Ruiz',4,'En curso','17:00','11:00',['654 321 987']),R('R-116','P-08',-3,2,'Pedro Navarro',4,'En curso','16:00','12:00',['691 234 567']),R('R-117','B-13',-1,3,'Elena Martín',2,'En curso','20:00','11:00',['615 432 198']),R('R-118','B-15',-4,3,'Familia Schmidt',7,'En curso','18:30','10:00',['+49 160 9876543'],{cuna:true}),
+R('R-119','P-06',3,6,'Hugo Moreno',3,'Pendiente','16:00','12:00',['620 300 400']),R('R-120','B-05',5,12,'Familia Rossi',4,'Confirmada','17:00','11:00',['+39 333 1234567']),R('R-095','B-07',-5,-1,'Laura Gómez',2,'Finalizada','16:00','11:00',['634 000 111']),R('R-096','B-08',-3,-1,'Tomás Vidal',3,'Finalizada','16:00','11:00',['634 000 222']),R('R-097','B-11',-4,-1,'Irene Castro',4,'Finalizada','16:00','11:00',['634 000 333'])];
+const DISP=['Completa','Solo mañanas','Solo tardes'];
+const monitores=[['M-01','Carlos Ruiz Gómez','612 345 678','CarlosRu@gmail.com','es en fr','Completa',true,'Técnico Superior en Animación Sociodeportiva y Socorrista.','Disponibilidad completa de lunes a domingo.'],['M-02','Elena Sanz Pérez','698 765 432','elena.sanz@correo.es','es en','Solo mañanas',true,'Monitora de tiro con arco (nivel 2).','Solo de 9:00 a 14:00 por estudios.'],['M-03','Sofía Martín','655 112 233','sofia.martin@correo.es','es de','Completa',true,'Instructora de yoga certificada (RYT 200).',''],['M-04','David Torres','622 908 070','dtorres@correo.es','es en','Completa',true,'Guía de montaña y primeros auxilios.',''],['M-05','Lucía Fernández','640 123 456','lucia.fdez@correo.es','es fr','Solo tardes',true,'Grado en Ciencias de la Actividad Física y del Deporte.','Solo tardes, a partir de las 14:00.'],['M-06','Pablo Ortiz','633 777 111','portiz@correo.es','es','Completa',true,'Monitor de ocio y tiempo libre.',''],['M-07','Nerea Gil','611 450 980','nerea.gil@correo.es','es en','Completa',false,'Socorrista acuática.','De baja hasta el próximo mes.']]
+ .map(([id,nombre,tel,correo,idi,disponibilidad,activo,formacion,restricciones])=>({id,nombre,telefonos:[tel],correos:[correo],idiomas:idi.split(' '),disponibilidad,activo,formacion,restricciones,foto:''}));
+const AREAS=['Embarcadero','Piscina','Pradera central','Zona deportiva','Bosque','Bar'];
+const actividades=[['A-01','Ruta en Kayak','Lunes y Miércoles','10:00','12:00','Niños',4,20,18,12,45,'Embarcadero','M-01','Recorrido guiado en kayak por aguas tranquilas del embalse.','Kayak individual, remo doble y chaleco salvavidas.'],['A-02','Tiro con Arco','Martes y Jueves','12:00','13:30','Adultos',4,12,8,10,40,'Zona deportiva','M-02','Iniciación al tiro con arco con dianas a 10 y 18 metros.','Arcos recurvos, flechas, protectores de brazo y dianas.'],['A-03','Yoga al Aire Libre','De lunes a viernes','18:30','19:30','Adultos',5,15,15,8,30,'Pradera central','M-03','Sesión de yoga suave para todos los niveles al atardecer.','Esterillas y bloques de yoga.'],['A-04','Senderismo','Sábados','16:00','17:30','Niños',5,15,3,6,20,'Bosque','M-01','Ruta corta por el bosque con juegos de orientación.','Mapas, brújulas y botiquín.']]
+ .map(([codigo,nombre,dias,hIni,hFin,destinatarios,cupoMin,cupoMax,inscritos,precioHora,precioMes,area,mon,descripcion,materiales])=>({codigo,nombre,dias,hIni,hFin,destinatarios,cupoMin,cupoMax,inscritos,precioHora,precioMes,area,monitores:[mon],descripcion,materiales}));
+const ayer=dia(-1);
+const usuarios=[['admin','admin','Administrador',8.5],['maria','1234','María Cáceres',9],['alberto','1234','Alberto López',17.25],['jiayao','1234','Jiayao Zhu',12]].map(([login,clave,nombre,h])=>({login,clave,nombre,acceso:new Date(+ayer+h*36e5)}));
+
+const alojamientos=()=>[...parcelas,...bungalows];
+const buscarAloj=c=>alojamientos().find(a=>a.codigo===c);
+const esParcela=a=>parcelas.includes(a);
+const capacidad=a=>esParcela(a)?CAP[a.categoria]:a.capacidad;
+const estMin=a=>esParcela(a)?1:a.estancia;
+const precioNoche=(a,d)=>esParcela(a)?TAR[a.categoria][temporada(d)]:a.precio;
+const importe=(a,e,s)=>{if(!a||!e||!s||s<=e)return 0;let t=0;for(let d=new Date(e);d<s;d.setDate(d.getDate()+1))t+=precioNoche(a,d);return t};
+const solapa=(cod,e,s,ign)=>reservas.find(r=>r!==ign&&r.estado!=='Finalizada'&&r.aloj===cod&&r.entrada<s&&e<r.salida);
+const siguiente=(pref,lista,dig)=>pref+String(1+Math.max(0,...lista.filter(c=>c.startsWith(pref)).map(c=>+c.slice(pref.length)||0))).padStart(dig,'0');
+const hmin=h=>{const[a,b]=(h||'0:0').split(':').map(Number);return a*60+b};
+const disponible=(m,ini,fin)=>m.activo&&(m.disponibilidad==='Solo mañanas'?fin<=840:m.disponibilidad==='Solo tardes'?ini>=840:true);
+const HORAS=[];for(let m=420;m<=1410;m+=30)HORAS.push(`${String(m/60|0).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`);
+const telOk=t=>/^\+?[0-9][0-9 ]{7,16}[0-9]$/.test(t.trim())&&(t.match(/\d/g)||[]).length>=9;
+const mailOk=t=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t.trim());
+
+/* fotos de ejemplo de los bungalows: ilustraciones sencillas */
+const PAL={1:['#b0d6e8','#78523a','#5c8c54'],2:['#c8e2f0','#d6c4a0','#6ea05a'],3:['#f8d6ba','#966046','#548050'],4:['#bedcf5','#ecece6','#609660']};
+function ilus(k){const m=k[0],v=k[1],[cielo,pared,hierba]=PAL[m];
+ if(v==='a')return`<svg viewBox="0 0 640 400" role="img" aria-label="Exterior del bungalow (ilustración)"><rect width="640" height="400" fill="${cielo}"/><rect y="250" width="640" height="150" fill="${hierba}"/><path d="M60 250 100 130 140 250zM500 250 545 110 590 250z" fill="#2e5c3a"/><rect x="170" y="170" width="300" height="150" fill="${pared}" stroke="#3c3228" stroke-width="3"/><path d="M140 170 320 80 500 170z" fill="#6e3c32"/><rect x="295" y="230" width="50" height="90" fill="#5a3c28"/><rect x="200" y="210" width="65" height="55" fill="#d2ebfa" stroke="#3c3228" stroke-width="3"/><rect x="375" y="210" width="65" height="55" fill="#d2ebfa" stroke="#3c3228" stroke-width="3"/></svg>`;
+ if(v==='b')return`<svg viewBox="0 0 640 400" role="img" aria-label="Salón del bungalow (ilustración)"><rect width="640" height="400" fill="#ece2d2"/><rect y="290" width="640" height="110" fill="#aa825f"/><rect x="60" y="70" width="200" height="140" fill="${cielo}" stroke="#785a3c" stroke-width="6"/><rect x="320" y="200" width="280" height="90" fill="#5a7896"/><rect x="320" y="175" width="280" height="35" fill="#506c88"/><ellipse cx="190" cy="320" rx="70" ry="22" fill="#8c6446"/></svg>`;
+ return`<svg viewBox="0 0 640 400" role="img" aria-label="Dormitorio del bungalow (ilustración)"><rect width="640" height="400" fill="#e4e8ee"/><rect y="290" width="640" height="110" fill="#a07d5c"/><rect x="150" y="200" width="370" height="110" fill="#f5f5f5" stroke="#786e64" stroke-width="3"/><rect x="150" y="140" width="30" height="170" fill="#825f41"/><rect x="310" y="230" width="210" height="80" fill="${m==4?'#7896be':pared}"/><circle cx="570" cy="232" r="20" fill="#fae696"/></svg>`}
+const imgFoto=f=>f.startsWith('svg:')?ilus(f.slice(4)):`<img src="${esc(f)}" alt="Foto del bungalow">`;
+
+/* ------------------------------------------------------------------ utilidades de interfaz */
+let usuario=null, seccion='inicio', vista=null, sucio=false, temaPref='', tamPref='';
+function estado(msg,error){const f=$('footer');f.classList.toggle('err',!!error);$('#estadoIco').innerHTML=ico(error?'warn':'ok',`style="color:var(${error?'--err':'--verde'})"`);$('#estado').textContent=msg;clearTimeout(estado.t);estado.t=setTimeout(()=>{f.classList.remove('err');$('#estadoIco').innerHTML=ico('ok','style="color:var(--verde)"');$('#estado').textContent='Estado del sistema: conectado (datos de prueba cargados)'},7000)}
+function preguntar(titulo,mensaje,botones,aviso=true){return new Promise(ok=>{const d=$('#dlg');$('#dTit').textContent=titulo;$('#dMsg').textContent=mensaje;$('#dIco').textContent=aviso?'!':'?';
+ $('#dBotones').innerHTML=botones.map((b,i)=>`<button class="btn" data-i="${i}">${esc(b)}</button>`).join('');
+ const cancel=botones.length-1;let r=cancel;$('#dBotones').onclick=e=>{const b=e.target.closest('button');if(b){r=+b.dataset.i;d.close()}};
+ d.onclose=()=>ok(r);d.oncancel=()=>{r=cancel};d.showModal();$(`#dBotones [data-i="${cancel}"]`).focus()})}
+const confirmar=async(t,m,acc)=>await preguntar(t,m,[acc,'Cancelar'])===0;
+const avisar=(t,m)=>preguntar(t,m,['Aceptar']);
+async function puedeSalir(){if(!sucio)return true;const r=await preguntar('Cambios sin guardar','Hay cambios sin guardar en la ficha. Si continúa, se perderán.\n¿Desea descartarlos?',['Descartar cambios','Cancelar']);if(r===0){sucio=false;return true}return false}
+
+/* ------------------------------------------------------------------ login */
+$('#ojo').innerHTML=ico('eye');
+$('#ojo').onclick=()=>{const c=$('#lClave');c.type=c.type==='password'?'text':'password'};
+$('#fLogin').onsubmit=e=>{e.preventDefault();const u=usuarios.find(u=>u.login===$('#lUsuario').value.trim().toLowerCase()&&u.clave===$('#lClave').value);
+ if(!u){const er=$('#lError');er.hidden=false;er.innerHTML=ico('warn')+' Error: usuario o contraseña incorrectos.';$('#lUsuario').focus();$('#lUsuario').select();return}
+ usuario=u;const previo=u.acceso;u.acceso=new Date();$('#lError').hidden=true;$('#lClave').value='';
+ $('#login').hidden=true;$('#app').hidden=false;$('#uNombre').textContent=u.nombre;$('#avatar').textContent=u.nombre.split(' ').map(p=>p[0]).slice(0,2).join('').toUpperCase();
+ $('#uAcceso').textContent=`${fmt(previo)} - ${String(previo.getHours()).padStart(2,'0')}:${String(previo.getMinutes()).padStart(2,'0')}`;
+ ir('inicio');estado(`Bienvenida/o, ${u.nombre}.`)};
+
+/* ------------------------------------------------------------------ menú y navegación */
+const SECC=[['inicio','Inicio','home'],['reservas','Reservas','cal'],['bungalows','Bungalows','cabin'],['parcelas','Parcelas','grid'],['monitores','Monitores','users'],['actividades','Actividades','act']];
+$('#menu').innerHTML=SECC.map(([k,t,i])=>`<button data-s="${k}" title="${t}">${ico(i)}<span>${t}</span></button>`).join('')+`<hr><button data-u="ajustes" title="Ajustes">${ico('gear')}<span>Ajustes</span></button><button data-u="ayuda" title="Ayuda (F1)">${ico('help')}<span>Ayuda</span></button><button data-u="acerca" title="Acerca de">${ico('info')}<span>Acerca de</span></button>`;
+$('#bMenu').innerHTML=ico('menu');$('#bAyudaCab').innerHTML='<b style="width:18px;text-align:center">?</b>';$('#bSalir').innerHTML=ico('out')+'<span>Salir</span>';
+$('#bMenu').onclick=()=>$('#menu').classList.toggle('plegado');
+$('#menu').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.s){if(b.dataset.s!==seccion&&await puedeSalir())ir(b.dataset.s)}
+ else if(b.dataset.u==='ayuda')ayuda();else if(b.dataset.u==='ajustes')ajustes();else avisar('Acerca de','Gestión Camping · App v1.0 (versión web del prototipo WPF)\n\nMaría Cáceres Gómez · Alberto López Alcázar · Jiayao Zhu\nInteracción Persona-Ordenador I · UCLM · 2026/2027')};
+function ir(s,sel){seccion=s;sucio=false;
+ document.querySelectorAll('#menu [data-s]').forEach(b=>b.dataset.s===s?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ if(s==='inicio')pintarInicio();else{vista=new Gestion(CFG[s]);vista.iniciar(sel)}$('#zona').scrollTop=0}
+$('#bAyudaCab').onclick=()=>ayuda();
+$('#bSalir').onclick=async()=>{if(!await puedeSalir())return;if(await confirmar('Cerrar sesión',`¿Seguro que quiere cerrar la sesión de ${usuario.nombre}?`,'Cerrar sesión')){usuario=null;$('#app').hidden=true;$('#login').hidden=false;$('#lUsuario').value='';$('#lUsuario').focus()}};
+document.addEventListener('keydown',e=>{if(e.key==='F1'){e.preventDefault();ayuda()}else if(e.key==='s'&&(e.ctrlKey||e.metaKey)&&vista&&seccion!=='inicio'&&usuario){e.preventDefault();vista.guardar()}});
+
+/* ------------------------------------------------------------------ ayuda y ajustes */
+const AYUDA=[['Primeros pasos','Use el menú lateral para cambiar de sección. El botón ☰ lo pliega. En cada sección, la tabla de la izquierda muestra los elementos y la ficha de la derecha sus datos. F1 abre esta ayuda en el tema de la pantalla actual y Ctrl + S guarda la ficha.'],
+['Reservas','Vista Lista: «Añadir reserva» vacía la ficha. Al guardar se comprueba que el alojamiento esté libre en esas fechas, que la salida sea posterior a la entrada, la capacidad, la estancia mínima y que haya al menos un teléfono válido. Los campos con error se marcan en rojo con su explicación.\n\nEl importe se calcula solo: las parcelas según la temporada (alta en julio y agosto; media de abril a junio y septiembre; baja el resto) y los bungalows por su precio por noche.\n\nVista Calendario: pulse un hueco libre para crear una reserva con ese alojamiento y esa fecha, o una barra para abrir la reserva.'],
+['Estancias','Reservas › Estancias muestra las llegadas pendientes de hoy y las estancias en curso. «Registrar llegada» pone el alojamiento como Ocupado; «Registrar salida» finaliza la reserva y deja el alojamiento En limpieza.'],
+['Bungalows','Pestaña Datos: tipo, tamaño, capacidad, precio por noche, estancia mínima, descripción y equipamiento. Pestaña Galería: flechas o miniaturas para ver las fotos, «Añadir foto» y «Eliminar foto». Las fotos se guardan con «Guardar cambios».'],
+['Parcelas','Las tarifas por temporada son de la categoría: al cambiarlas se aplican a todas las parcelas de esa categoría. No se puede eliminar un alojamiento con reservas activas.'],
+['Monitores','Cada monitor tiene foto, teléfonos y correos (pulse + para añadir más de uno), idiomas, formación, disponibilidad y estado. La disponibilidad se usa para avisar en Actividades.'],
+['Actividades','El cupo mínimo no puede superar el máximo, ni los inscritos el máximo. Si un monitor asignado está inactivo o no trabaja en ese horario, aparece un aviso antes de guardar.'],
+['Inicio de sesión y salida','Cuentas de prueba: admin / admin, maria / 1234, alberto / 1234, jiayao / 1234. El botón Salir de la cabecera cierra la sesión tras confirmarlo. Los datos son de prueba y se reinician al recargar la página.']];
+const TEMA_AYUDA={inicio:0,reservas:1,bungalows:3,parcelas:4,monitores:5,actividades:6};
+function ayuda(i){if(i===undefined)i=!usuario?7:vista&&seccion==='reservas'&&vista.modo==='estancias'?2:TEMA_AYUDA[seccion]??0;
+ $('#ayTemas').innerHTML=AYUDA.map(([t],k)=>`<button data-k="${k}" ${k===i?'aria-current="page"':''}>${t}</button>`).join('');$('#ayTit').textContent=AYUDA[i][0];$('#ayTxt').textContent=AYUDA[i][1];
+ $('#ayTemas').onclick=e=>{const b=e.target.closest('button');if(b)ayuda(+b.dataset.k)};const d=$('#dlgAyuda');if(!d.open)d.showModal()}
+$('#ayCerrar').onclick=()=>$('#dlgAyuda').close();
+function ajustes(){const d=$('#dlgAjustes');document.querySelector(`[name=tema][value="${temaPref}"]`).checked=true;document.querySelector(`[name=tam][value="${tamPref}"]`).checked=true;d.showModal()}
+$('#ajCancel').onclick=()=>$('#dlgAjustes').close();
+$('#ajOk').onclick=()=>{temaPref=document.querySelector('[name=tema]:checked').value;tamPref=document.querySelector('[name=tam]:checked').value;
+ if(temaPref)document.documentElement.dataset.theme=temaPref;else delete document.documentElement.dataset.theme;document.body.classList.toggle('grande',tamPref==='grande');$('#dlgAjustes').close();estado('Ajustes aplicados.')};
+
+/* ------------------------------------------------------------------ Inicio */
+function pintarInicio(){vista=null;const t=alojamientos(),n=e=>t.filter(a=>a.estado===e).length;
+ const lleg=reservas.filter(r=>+r.entrada===+HOY&&(r.estado==='Pendiente'||r.estado==='Confirmada')).sort((a,b)=>a.hLlegada.localeCompare(b.hLlegada));
+ const sal=reservas.filter(r=>+r.salida===+HOY&&r.estado==='En curso').sort((a,b)=>a.hSalida.localeCompare(b.hSalida));
+ const celdas=[];for(let f=0;f<6;f++)for(let c=0;c<5;c++){const a=t.find(x=>x.fila===f&&x.col===c);celdas.push(a?`<button class="cel" data-c="${a.codigo}" style="background:var(${COL[a.estado][0]});border-color:var(${COL[a.estado][1]})" title="${a.codigo} · ${a.estado}">${a.codigo}<small>${a.estado}</small></button>`:'<div></div>')}
+ const lado=['<div class="zona" style="grid-row:1/3">Bar</div>','<div class="zona">Aseos</div>','<div class="zona" style="grid-row:4/6">Piscina</div>','<div class="zona">Embarcadero</div>'];
+ let html='';for(let f=0;f<6;f++){html+=celdas.slice(f*5,f*5+5).join('');if(f===0)html+=lado[0];if(f===2)html+=lado[1];if(f===3)html+=lado[2];if(f===5)html+=lado[3]}
+ const tabla=(l,h)=>`<div class="tabla"><table><thead><tr><th>Titular</th><th>Alojamiento</th><th>Hora</th></tr></thead><tbody>${l.map(r=>`<tr data-r="${r.id}"><td>${esc(r.titular)}</td><td>${r.aloj}</td><td>${r[h]}</td></tr>`).join('')||'<tr><td colspan="3" class="sub">Ninguna</td></tr>'}</tbody></table></div>`;
+ $('#zona').innerHTML=`<div class="cabv"><h2>Inicio</h2><span class="sub">${HOY.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</span></div>
+ <div class="tarj">${[['Libres','Libre'],['Ocupados','Ocupado'],['En reparación','En reparación'],['Pendiente limpieza','En limpieza']].map(([l,e])=>`<div style="background:var(${COL[e][0]})">${l}<b>${n(e)}</b></div>`).join('')}</div>
+ <div class="ini"><div><div class="plano" aria-label="Plano del camping">${html}</div><p class="sub">Pulse un alojamiento para abrir su ficha.</p></div>
+ <div class="mov"><h3>Llegadas hoy</h3>${tabla(lleg,'hLlegada')}<h3>Salidas hoy</h3>${tabla(sal,'hSalida')}<p class="sub">Doble clic en una fila para ir a Estancias.</p></div></div>`;
+ $('#zona').querySelector('.plano').onclick=e=>{const b=e.target.closest('[data-c]');if(b)ir(b.dataset.c.startsWith('P')?'parcelas':'bungalows',b.dataset.c)};
+ $('#zona').querySelector('.mov').ondblclick=e=>{const r=e.target.closest('[data-r]');if(r){ir('reservas');vista.mostrarModo('estancias');vista.marcarEstancia(r.dataset.r)}}}
+
+/* ------------------------------------------------------------------ pantallas de gestión (lista + ficha) */
+class Gestion{
+ constructor(c){this.c=c;this.q='';this.filtros={};this.orden=null;this.sel=null;this.nuevo=false;this.modo='lista';this.pest='datos';this.mes=new Date(HOY.getFullYear(),HOY.getMonth(),1);for(const f of c.filtros)this.filtros[f.n]=new Set(f.v)}
+ iniciar(codigo){const it=codigo&&this.c.datos.find(x=>this.c.id(x)===codigo);this.pintar();if(it)this.mostrar(it);else if(this.lista().length)this.mostrar(this.lista()[0]);else this.prepararNuevo()}
+ lista(){let l=this.c.datos.filter(x=>this.c.filtros.every(f=>this.filtros[f.n].has(f.g(x)))&&(!this.q||this.c.texto(x).toLowerCase().includes(this.q.toLowerCase())));
+  if(this.orden){const{k,d}=this.orden,col=this.c.cols[k],v=x=>col.s?col.s(x):col.g(x);l=[...l].sort((a,b)=>{const A=v(a),B=v(b);return(A>B?1:A<B?-1:0)*d})}return l}
+ pintar(){const c=this.c,cont=c.cont().map(([t,col,n])=>`<span class="cont"><span class="pt" style="background:${col}"></span>${t}: <b>${n}</b></span>`).join('');
+  const modos=c.modos?`<div class="seg" role="group" aria-label="Vista">${c.modos.map(([k,t])=>`<button data-m="${k}" aria-pressed="${this.modo===k}">${t}</button>`).join('')}</div>`:'';
+  $('#zona').innerHTML=`<div class="cabv"><h2>${c.titulo}</h2>${modos}${cont}</div><div id="cuerpoV"></div>`;
+  $('#zona').querySelector('.cabv').onclick=e=>{const b=e.target.closest('[data-m]');if(b)this.mostrarModo(b.dataset.m)};this.pintarModo()}
+ mostrarModo(m){this.modo=m;$('#zona').querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));this.pintarModo()}
+ pintarModo(){const cv=$('#cuerpoV');if(this.modo==='calendario')return pintarCalendario(this,cv);if(this.modo==='estancias')return pintarEstancias(this,cv);
+  const c=this.c;cv.innerHTML=`<div class="split"><div><div class="barra"><button class="btn ico" id="bFiltro" aria-expanded="false" title="Filtrar el listado" aria-label="Filtrar el listado">${ico('filter')}</button>
+  <div class="pop" id="popF" hidden>${c.filtros.map(f=>`<b>${f.t}</b>${f.v.map(v=>`<label><input type="checkbox" data-f="${f.n}" value="${esc(v)}" ${this.filtros[f.n].has(v)?'checked':''}> ${esc(v)}</label>`).join('')}`).join('')}</div>
+  <label class="buscar">${ico('search')}<input id="busca" placeholder="Buscar por código o texto…" aria-label="Buscar" value="${esc(this.q)}"></label></div>
+  <div class="tabla"><table><thead><tr>${c.cols.map((k,i)=>`<th data-o="${i}">${k.t}${this.orden&&this.orden.k===i?(this.orden.d>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody id="filas"></tbody></table></div>
+  <div class="acc"><button class="btn" id="bAnadir">${ico('plus')}Añadir ${c.uno}</button><button class="btn" id="bEliminar">${ico('trash')}Eliminar ${c.uno}</button></div></div>
+  <div class="ficha" id="ficha"></div></div>`;
+  this.pintarFilas();const bf=$('#bFiltro'),pop=$('#popF');
+  bf.onclick=e=>{e.stopPropagation();pop.hidden=!pop.hidden;bf.setAttribute('aria-expanded',!pop.hidden)};document.onclick=e=>{if(!pop.isConnected)return;if(!pop.contains(e.target)&&e.target!==bf){pop.hidden=true;bf.setAttribute('aria-expanded',false)}};
+  pop.onchange=e=>{const i=e.target,s=this.filtros[i.dataset.f];i.checked?s.add(i.value):s.delete(i.value);bf.style.color=c.filtros.some(f=>this.filtros[f.n].size<f.v.length)?'var(--amb)':'';this.pintarFilas()};
+  $('#busca').oninput=e=>{this.q=e.target.value;this.pintarFilas()};
+  cv.querySelector('thead').onclick=e=>{const th=e.target.closest('[data-o]');if(!th)return;const k=+th.dataset.o;this.orden={k,d:this.orden&&this.orden.k===k?-this.orden.d:1};this.pintarModo()};
+  $('#filas').onclick=async e=>{const tr=e.target.closest('[data-id]');if(!tr)return;const it=c.datos.find(x=>c.id(x)===tr.dataset.id);if(it===this.sel&&!this.nuevo)return;if(await puedeSalir())this.mostrar(it)};
+  $('#bAnadir').onclick=async()=>{if(await puedeSalir())this.prepararNuevo()};$('#bEliminar').onclick=()=>this.eliminar();
+  if(this.sel||this.nuevo)this.pintarFicha()}
+ pintarFilas(){const f=$('#filas');if(!f)return;const l=this.lista();f.innerHTML=l.map(x=>`<tr data-id="${esc(this.c.id(x))}" aria-selected="${x===this.sel&&!this.nuevo}">${this.c.cols.map(k=>`<td>${k.e?pt(k.g(x))+' ':''}${esc(k.g(x))}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${this.c.cols.length}" class="sub">No hay resultados con esta búsqueda o filtro.</td></tr>`}
+ mostrar(it){this.sel=it;this.nuevo=false;this.ed=this.c.copia(it);this.errores={};sucio=false;if(this.modo!=='lista')this.mostrarModo('lista');else{this.pintarFilas();this.pintarFicha()}
+  const tr=document.querySelector(`#filas [data-id="${CSS.escape(this.c.id(it))}"]`);tr&&tr.scrollIntoView({block:'nearest'})}
+ prepararNuevo(pre){this.sel=null;this.nuevo=true;this.ed=this.c.nuevo(pre);this.errores={};sucio=false;if(this.modo!=='lista'){this.modo='lista';this.pintar()}else{this.pintarFilas();this.pintarFicha()}
+  const p=$('#ficha input:not([readonly]),#ficha select');p&&p.focus()}
+ pintarFicha(){const c=this.c,ed=this.ed,F=$('#ficha');if(!F)return;
+  const tit=this.nuevo?`${c.gen?'Nueva':'Nuevo'} ${c.uno}`:`${c.uno[0].toUpperCase()+c.uno.slice(1)} ${c.id(this.sel)}`;
+  const tabs=c.galeria?`<div class="seg" style="margin-bottom:10px"><button data-p="datos" aria-pressed="${this.pest==='datos'}">Datos</button><button data-p="galeria" aria-pressed="${this.pest==='galeria'}">Galería</button></div>`:'';
+  const cuerpo=this.pest==='galeria'&&c.galeria?pintarGaleria(this):c.grupos.map(([t,campos])=>`<fieldset><legend>${t}</legend><div class="grid">${campos.map(k=>this.campo(k)).join('')}</div></fieldset>`).join('');
+  F.innerHTML=`<div class="fcab"><h3 class="ft">${esc(tit)}</h3><div class="fila"><button class="btn pri" id="bGuardar" title="Ctrl + S">${ico('save')}${this.nuevo?'Añadir '+c.uno:'Guardar cambios'}</button><button class="btn" id="bCancelar">${ico('x')}Cancelar</button></div></div>${tabs}${cuerpo}`;
+  F.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{this.pest=b.dataset.p;this.pintarFicha()});
+  F.oninput=F.onchange=e=>{const el=e.target,k=el.dataset.k;if(!k)return;const def=c.campos[k];sucio=true;
+   if(def.ty==='check'){const s=new Set(ed[k]);el.checked?s.add(el.value):s.delete(el.value);ed[k]=[...s]}else if(def.ty==='bool')ed[k]=el.checked;else if(def.ty==='num')ed[k]=el.value===''?NaN:+el.value.replace(',','.');else if(def.ty==='date')ed[k]=deIso(el.value);else ed[k]=el.value;
+   if(def.borra&&ed[def.borra]&&!(typeof c.campos[def.borra].op==='function'?c.campos[def.borra].op(ed):[]).some(o=>o[0]===ed[def.borra]))ed[def.borra]='';
+   if(def.re){this.pintarFicha();const n=$(`#ficha [data-k="${k}"]`);n&&n.focus()}else if(c.vivo)c.vivo(this)};
+  F.onclick=e=>{const b=e.target.closest('[data-add],[data-del]');if(!b)return;const k=b.dataset.add||b.dataset.del;
+   if(b.dataset.del!==undefined){ed[k]=ed[k].filter((_,i)=>i!==+b.dataset.i);sucio=true;this.pintarFicha();return}
+   const inp=$(`#nv_${k}`),v=inp.value.trim();if(!v)return;const er=c.campos[k].val&&c.campos[k].val(v);if(er){this.errores[k]=er;this.pintarFicha();return}
+   if(!ed[k].includes(v))ed[k]=[...ed[k],v];delete this.errores[k];sucio=true;this.pintarFicha();$(`#nv_${k}`).focus()};
+  F.onkeydown=e=>{if(e.key==='Enter'&&e.target.id&&e.target.id.startsWith('nv_')){e.preventDefault();F.querySelector(`[data-add="${e.target.id.slice(3)}"]`).click()}};
+  $('#bGuardar').onclick=()=>this.guardar();$('#bCancelar').onclick=()=>{sucio=false;if(this.nuevo&&this.lista().length)this.mostrar(this.lista()[0]);else if(this.sel)this.mostrar(this.sel);else this.prepararNuevo();estado('Cambios descartados.')};
+  if(c.galeria&&this.pest==='galeria')enlazarGaleria(this);if(c.foto)enlazarFoto(this);if(c.vivo)c.vivo(this)}
+ campo(k){const d=this.c.campos[k],v=this.ed[k],er=this.errores[k],id='c_'+k;
+  const lab=`<label for="${id}">${d.t}${er?`<span class="bang" title="${esc(er)}">!</span>`:''}</label>`,msg=er?`<span class="msg" role="alert">${esc(er)}</span>`:'',cl=`f${er?' mal':''}${d.ancho?' ancho':''}`;
+  let w;switch(d.ty){
+   case 'sel':w=`<select id="${id}" data-k="${k}">${(typeof d.op==='function'?d.op(this.ed):d.op).map(o=>{const[val,txt]=Array.isArray(o)?o:[o,o];return`<option value="${esc(val)}" ${val===v?'selected':''}>${esc(txt)}</option>`}).join('')}</select>`;break;
+   case 'num':w=`<input id="${id}" data-k="${k}" type="number" inputmode="decimal" min="${d.min}" max="${d.max}" step="${d.st||1}" value="${isNaN(v)?'':v}">`;break;
+   case 'date':w=`<input id="${id}" data-k="${k}" type="date" value="${v?iso(v):''}">`;break;
+   case 'area':w=`<textarea id="${id}" data-k="${k}">${esc(v)}</textarea>`;break;
+   case 'check':return`<div class="${cl} ancho"><label>${d.t}${er?`<span class="bang" title="${esc(er)}">!</span>`:''}</label><div class="checks">${d.op.map(([val,txt])=>`<label><input type="checkbox" data-k="${k}" value="${val}" ${v.includes(val)?'checked':''}> ${txt}</label>`).join('')}</div>${msg}</div>`;
+   case 'radio':return`<div class="${cl} ancho"><label>${d.t}</label><div class="checks">${d.op.map(o=>`<label><input type="radio" name="r_${k}" data-k="${k}" value="${o}" ${o===v?'checked':''}> ${o}</label>`).join('')}</div></div>`;
+   case 'bool':return`<div class="f"><label>&nbsp;</label><label class="checks"><label><input type="checkbox" data-k="${k}" ${v?'checked':''}> ${d.t}</label></label></div>`;
+   case 'lista':{const ops=d.op&&d.op();const ent=ops?`<select id="nv_${k}" aria-label="${d.t}"><option value="">Elegir…</option>${ops.filter(([val])=>!v.includes(val)).map(([val,txt])=>`<option value="${val}">${esc(txt)}</option>`).join('')}</select>`:`<input id="nv_${k}" aria-label="${d.t}" placeholder="${d.ph||''}">`;
+    return`<div class="${cl}"><label for="nv_${k}">${d.t}${er?`<span class="bang" title="${esc(er)}">!</span>`:''}</label><div class="lv"><div class="fila">${ent}<button class="btn ico" data-add="${k}" title="Añadir a la lista" aria-label="Añadir a la lista">${ico('plus')}</button></div>${v.map((x,i)=>`<div class="it"><span>${esc(ops?(ops.find(o=>o[0]===x)||[x,x])[1]:x)}</span><button data-del="${k}" data-i="${i}" aria-label="Quitar">${ico('x')}</button></div>`).join('')}</div>${msg}</div>`}
+   case 'html':return`<div class="f ${d.ancho?'ancho':''}" id="h_${k}">${d.h(this)}</div>`;
+   default:w=`<input id="${id}" data-k="${k}" value="${esc(v)}" ${d.list?`list="dl_${k}"`:''} ${d.ro?'readonly':''}>${d.list?`<datalist id="dl_${k}">${d.list.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:''}`}
+  return`<div class="${cl}">${lab}${w}${msg}</div>`}
+ async guardar(){if(this.modo!=='lista')this.mostrarModo('lista');const c=this.c,ed=this.ed;
+  for(const[k,d]of Object.entries(c.campos))if(d.ty==='lista'&&!d.op){const inp=$(`#nv_${k}`);if(inp&&inp.value.trim()){const v=inp.value.trim(),er=d.val&&d.val(v);if(er){this.errores={[k]:er};this.pintarFicha();estado('No se ha guardado: revise los campos marcados en rojo.',true);return}if(!ed[k].includes(v))ed[k]=[...ed[k],v]}}
+  this.errores=c.validar(ed,this.nuevo?null:this.sel);
+  if(Object.keys(this.errores).length){this.pest='datos';this.pintarFicha();const p=$('#ficha .mal input,#ficha .mal select,#ficha .mal textarea');p&&p.focus();estado('No se ha guardado: revise los campos marcados en rojo (el motivo aparece bajo cada campo).',true);return}
+  if(c.avisos){const av=c.avisos(ed,this.nuevo?null:this.sel);if(av&&!await confirmar(av[0],av[1],'Guardar'))return}
+  const nuevo=this.nuevo,obj=c.guardar(ed,nuevo?null:this.sel);sucio=false;this.pintar();this.mostrar(obj);estado(nuevo?`${c.uno[0].toUpperCase()+c.uno.slice(1)} ${c.id(obj)} añadid${c.gen||'o'}.`:`Cambios guardados en ${c.gen?'la':'el'} ${c.uno} ${c.id(obj)}.`+(c.extra?c.extra(obj):''))}
+ async eliminar(){if(!this.sel||this.nuevo)return;const c=this.c,it=this.sel,bloqueo=c.bloquea&&c.bloquea(it);
+  if(bloqueo)return avisar('No se puede eliminar',bloqueo);
+  if(!await confirmar(`Eliminar ${c.uno}`,`¿Está seguro de que quiere eliminar ${c.gen?'la':'el'} ${c.uno} ${c.id(it)}?`+(c.alEliminar?c.alEliminar(it,true):''),'Eliminar'))return;
+  const pos=this.lista().indexOf(it);c.alEliminar&&c.alEliminar(it,false);c.datos.splice(c.datos.indexOf(it),1);sucio=false;this.sel=null;this.pintar();const l=this.lista();l.length?this.mostrar(l[Math.min(pos,l.length-1)]):this.prepararNuevo();estado(`${c.uno[0].toUpperCase()+c.uno.slice(1)} ${c.id(it)} eliminad${c.gen||'o'}.`)}
+ marcarEstancia(id){const tr=document.querySelector(`#cuerpoV [data-r="${CSS.escape(id)}"]`);if(tr){tr.click();tr.scrollIntoView({block:'nearest'})}}
+}
+
+/* ---- galería y foto */
+function pintarGaleria(g){const f=g.ed.fotos,i=Math.min(g.fi||0,Math.max(0,f.length-1));g.fi=i;
+ return`<div class="gal" id="gal" tabindex="0" aria-label="Fotos del bungalow">${f.length?f.map(x=>`<div>${imgFoto(x)}</div>`).join(''):'<div style="display:grid;place-items:center" class="sub">Este bungalow todavía no tiene fotos. Pulse «Añadir foto».</div>'}</div>
+ <div class="fila" style="justify-content:space-between;margin-top:8px"><button class="btn ico" id="gPrev" aria-label="Foto anterior">${ico('prev')}</button><span class="sub" id="gCont">${f.length?`Foto ${i+1} de ${f.length}`:'Sin fotos'}</span><button class="btn ico" id="gNext" aria-label="Foto siguiente">${ico('next')}</button></div>
+ <div class="minis">${f.map((x,k)=>`<button data-fi="${k}" aria-current="${k===i}" aria-label="Foto ${k+1}">${imgFoto(x)}</button>`).join('')}</div>
+ <p class="sub" style="font-size:12px">Fotos de ejemplo dibujadas para el prototipo.</p>
+ <div class="acc"><label class="btn">${ico('plus')}Añadir foto<input type="file" id="gFile" accept="image/*" multiple hidden></label><button class="btn" id="gDel" ${f.length?'':'disabled'}>${ico('trash')}Eliminar foto</button></div>`}
+function enlazarGaleria(g){const gal=$('#gal'),f=g.ed.fotos,ver=i=>{g.fi=(i+f.length)%f.length;gal.children[g.fi]&&gal.children[g.fi].scrollIntoView({behavior:'smooth',block:'nearest',inline:'start'});$('#gCont').textContent=`Foto ${g.fi+1} de ${f.length}`;document.querySelectorAll('.minis [data-fi]').forEach(b=>b.setAttribute('aria-current',+b.dataset.fi===g.fi))};
+ gal.children[g.fi]&&gal.scrollTo({left:gal.clientWidth*g.fi});
+ $('#gPrev').onclick=()=>f.length&&ver(g.fi-1);$('#gNext').onclick=()=>f.length&&ver(g.fi+1);gal.onkeydown=e=>{if(e.key==='ArrowLeft')$('#gPrev').click();if(e.key==='ArrowRight')$('#gNext').click()};
+ document.querySelector('.minis').onclick=e=>{const b=e.target.closest('[data-fi]');if(b)ver(+b.dataset.fi)};
+ $('#gFile').onchange=e=>{const fs=[...e.target.files];let n=0;fs.forEach(file=>{const r=new FileReader();r.onload=()=>{g.ed.fotos=[...g.ed.fotos,r.result];if(++n===fs.length){g.fi=g.ed.fotos.length-1;sucio=true;g.pintarFicha();estado(`${n} foto(s) añadida(s). Pulse «Guardar cambios» para conservarlas.`)}};r.readAsDataURL(file)})};
+ $('#gDel').onclick=async()=>{if(!f.length)return;if(await confirmar('Eliminar foto','¿Está seguro de que quiere eliminar la foto seleccionada?','Eliminar')){g.ed.fotos=f.filter((_,k)=>k!==g.fi);sucio=true;g.pintarFicha()}}}
+function enlazarFoto(g){const inp=$('#mFoto');if(!inp)return;inp.onchange=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{g.ed.foto=r.result;sucio=true;g.pintarFicha()};r.readAsDataURL(file)}}
+
+/* ---- calendario de reservas */
+function pintarCalendario(g,cv){const m=g.mes,dias=new Date(m.getFullYear(),m.getMonth()+1,0).getDate(),fin=new Date(m.getFullYear(),m.getMonth()+1,1),t=alojamientos();
+ const cab=Array.from({length:dias},(_,i)=>{const d=new Date(m.getFullYear(),m.getMonth(),i+1);return`<th class="${+d===+HOY?'hoy':''}" title="${d.toLocaleDateString('es-ES',{dateStyle:'full'})}" style="${+d===+HOY?'color:#c2185b':''}">${'DLMXJVS'[d.getDay()]}<br>${i+1}</th>`}).join('');
+ const filas=t.map(a=>{let html='',d=1;const rs=reservas.filter(r=>r.aloj===a.codigo&&r.salida>m&&r.entrada<fin);
+  while(d<=dias){const f=new Date(m.getFullYear(),m.getMonth(),d),r=rs.find(r=>r.entrada<=f&&f<r.salida&&(+r.entrada===+f||d===1));
+   if(r){const hasta=r.salida<fin?r.salida:fin,span=Math.max(1,noches(f,hasta));const[bg,bd]=COL[r.estado];html+=`<td colspan="${span}"><button class="barra-r" data-r="${r.id}" style="background:var(${bg});border-color:var(${bd})" title="${esc(`${r.id} · ${r.titular}\n${fmt(r.entrada)} → ${fmt(r.salida)} (${noches(r.entrada,r.salida)} noches)\n${r.estado}`)}">${esc(r.titular)}</button></td>`;d+=span;continue}
+   const rep=a.estado==='En reparación'&&f>=HOY,fs=f.getDay()%6===0;
+   if(rep){const span=dias-d+1;html+=`<td colspan="${span}"><span class="barra-r" style="background:var(--suave);border-color:var(--gris);cursor:default" title="En reparación: no se puede reservar">Reparación</span></td>`;break}
+   html+=`<td class="${f>=HOY?'libre':''} ${fs?'fin':''} ${+f===+HOY?'hoy':''}" ${f>=HOY?`data-a="${a.codigo}" data-d="${iso(f)}" title="Nueva reserva: ${a.codigo} desde el ${fmt(f)}"`:''}></td>`;d++}
+  return`<tr><td title="${esc(a.codigo+' · '+(esParcela(a)?a.categoria:a.tipo))}">${a.codigo}</td>${html}</tr>`}).join('');
+ cv.innerHTML=`<div class="fila" style="flex-wrap:wrap;margin-bottom:6px"><button class="btn ico" id="cPrev" aria-label="Mes anterior">${ico('prev')}</button><b style="min-width:150px;text-align:center;font-size:18px">${m.toLocaleDateString('es-ES',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase())}</b><button class="btn ico" id="cNext" aria-label="Mes siguiente">${ico('next')}</button><button class="btn" id="cHoy">Hoy</button><button class="btn" id="cNueva">${ico('plus')}Añadir reserva</button></div>
+ <div class="ley">${[['Confirmada'],['Pendiente'],['En curso'],['Finalizada']].map(([e])=>`<span><i style="background:var(${COL[e][0]});border-color:var(${COL[e][1]})"></i>${e}</span>`).join('')}<span><i style="background:var(--suave);border-color:var(--gris)"></i>Inhabilitada (reparación)</span><span style="color:#c2185b">┃ hoy</span></div>
+ <div class="cal"><table><thead><tr><th>Aloj.</th>${cab}</tr></thead><tbody>${filas}</tbody></table></div><p class="sub">Pulse un hueco libre para crear una reserva con ese alojamiento y esa fecha, o una barra para abrir la reserva.</p>`;
+ $('#cPrev').onclick=()=>{g.mes=new Date(m.getFullYear(),m.getMonth()-1,1);pintarCalendario(g,cv)};$('#cNext').onclick=()=>{g.mes=new Date(m.getFullYear(),m.getMonth()+1,1);pintarCalendario(g,cv)};$('#cHoy').onclick=()=>{g.mes=new Date(HOY.getFullYear(),HOY.getMonth(),1);pintarCalendario(g,cv)};
+ $('#cNueva').onclick=async()=>{if(await puedeSalir())g.prepararNuevo()};
+ cv.querySelector('.cal').onclick=async e=>{const b=e.target.closest('[data-r]');if(b){if(await puedeSalir())g.mostrar(reservas.find(r=>r.id===b.dataset.r));return}
+  const c=e.target.closest('[data-a]');if(c&&await puedeSalir()){const a=buscarAloj(c.dataset.a);g.prepararNuevo({a,d:deIso(c.dataset.d)});estado(`Nueva reserva para ${a.codigo} desde el ${fmt(deIso(c.dataset.d))}: complete los datos del cliente.`)}}}
+
+/* ---- estancias */
+function pintarEstancias(g,cv){const lleg=reservas.filter(r=>(r.estado==='Pendiente'||r.estado==='Confirmada')&&r.entrada<=HOY&&r.salida>HOY).sort((a,b)=>a.hLlegada.localeCompare(b.hLlegada));
+ const cur=reservas.filter(r=>r.estado==='En curso').sort((a,b)=>a.salida-b.salida||a.hSalida.localeCompare(b.hSalida));
+ const t=(l,cols)=>`<div class="tabla"><table><thead><tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${l.map(r=>`<tr data-r="${r.id}">${cols.map(c=>`<td>${c[1](r)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length}" class="sub">Ninguna</td></tr>`}</tbody></table></div>`;
+ cv.innerHTML=`<div class="split" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))"><div><h3>Llegadas de hoy pendientes de registrar</h3>${t(lleg,[['ID',r=>r.id],['Titular',r=>esc(r.titular)],['Alojamiento',r=>r.aloj],['Hora',r=>r.hLlegada],['Estado',r=>pt(r.estado)+' '+r.estado]])}
+ <div class="acc"><button class="btn pri" id="eLleg" disabled>${ico('ok')}Registrar llegada</button><button class="btn" id="eVer1" disabled>Ver reserva</button></div></div>
+ <div><h3>Estancias en curso</h3>${t(cur,[['ID',r=>r.id],['Titular',r=>esc(r.titular)],['Aloj.',r=>r.aloj],['Salida',r=>(+r.salida===+HOY?'<b>Hoy</b>':fmt(r.salida))],['Hora',r=>r.hSalida]])}
+ <div class="acc"><button class="btn pri" id="eSal" disabled>${ico('out')}Registrar salida</button><button class="btn" id="eVer2" disabled>Ver reserva</button></div></div></div>`;
+ const [tL,tC]=cv.querySelectorAll('tbody');let sL=null,sC=null;
+ const elegir=(tb,e)=>{const tr=e.target.closest('[data-r]');if(!tr)return null;tb.querySelectorAll('tr').forEach(x=>x.setAttribute('aria-selected',x===tr));return reservas.find(r=>r.id===tr.dataset.r)};
+ tL.onclick=e=>{sL=elegir(tL,e);$('#eLleg').disabled=$('#eVer1').disabled=!sL};tC.onclick=e=>{sC=elegir(tC,e);$('#eSal').disabled=$('#eVer2').disabled=!sC};
+ $('#eVer1').onclick=async()=>{if(sL&&await puedeSalir())g.mostrar(sL)};$('#eVer2').onclick=async()=>{if(sC&&await puedeSalir())g.mostrar(sC)};
+ $('#eLleg').onclick=async()=>{const r=sL,a=buscarAloj(r.aloj),ocu=reservas.find(x=>x!==r&&x.estado==='En curso'&&x.aloj===r.aloj);
+  if(ocu)return avisar('Alojamiento ocupado',`${r.aloj} sigue ocupado por la reserva ${ocu.id} (${ocu.titular}). Registre antes su salida.`);
+  if(a&&(a.estado==='En limpieza'||a.estado==='En reparación')&&!await confirmar('Registrar llegada',`${a.codigo} está «${a.estado}». ¿Desea registrar la llegada de todos modos?`,'Registrar llegada'))return;
+  r.estado='En curso';if(a)a.estado='Ocupado';g.pintar();estado(`Llegada registrada: ${r.titular} en ${r.aloj}. El alojamiento pasa a «Ocupado».`)};
+ $('#eSal').onclick=async()=>{const r=sC;if(r.salida>HOY){if(!await confirmar('Salida anticipada',`La salida de ${r.titular} estaba prevista el ${fmt(r.salida)}. ¿Registrar la salida hoy?`,'Registrar salida'))return;r.salida=new Date(Math.max(+HOY,+r.entrada+864e5))}
+  r.estado='Finalizada';const a=buscarAloj(r.aloj);if(a)a.estado='En limpieza';g.pintar();estado(`Salida registrada: ${r.titular}. ${r.aloj} queda pendiente de limpieza.`)}}
+
+/* ------------------------------------------------------------------ configuración de cada sección */
+const req=(v,m)=>String(v??'').trim()?null:m;
+const rango=(v,min,max,m)=>isNaN(v)||v<min||v>max?m:null;
+const limpia=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>v));
+const cuenta=(l,e)=>l.filter(x=>x.estado===e).length;
+const contAloj=l=>[['Libres','var(--blibre)',cuenta(l,'Libre')],['Ocupados','var(--bocu)',cuenta(l,'Ocupado')],['En limpieza','var(--blim)',cuenta(l,'En limpieza')],['En reparación','var(--brep)',cuenta(l,'En reparación')]];
+const codigoUnico=(cod,lista,actual,pref)=>!cod.trim()?`Escriba el código (por ejemplo, ${pref}).`:lista.some(x=>x!==actual&&x.codigo.toUpperCase()===cod.trim().toUpperCase())?`Ya existe un alojamiento con el código ${cod.trim().toUpperCase()}.`:null;
+const renombrar=(antes,despues)=>{if(antes&&antes!==despues)reservas.forEach(r=>{if(r.aloj===antes)r.aloj=despues})};
+const bloqueaAloj=a=>reservas.some(r=>r.estado!=='Finalizada'&&r.aloj===a.codigo)?`${a.codigo} tiene reservas activas. Elimine o finalice antes esas reservas.`:null;
+
+const CFG={
+parcelas:{titulo:'Gestión de parcelas',uno:'parcela',gen:'a',datos:parcelas,id:x=>x.codigo,cont:()=>contAloj(parcelas),
+ filtros:[{n:'e',t:'Estado',v:EA,g:x=>x.estado},{n:'c',t:'Categoría',v:CATS,g:x=>x.categoria}],texto:x=>[x.codigo,x.categoria,x.ubicacion,x.estado].join(' '),
+ cols:[{t:'Cód.',g:x=>x.codigo},{t:'Categoría',g:x=>x.categoria},{t:'Tamaño',g:x=>x.tamano+' m²',s:x=>x.tamano},{t:'Ubicación',g:x=>x.ubicacion},{t:'Estado',g:x=>x.estado,e:1}],
+ campos:{codigo:{t:'Código'},tamano:{t:'Tamaño (m²)',ty:'num',min:10,max:500,st:5},categoria:{t:'Categoría',ty:'sel',op:CATS,re:1},ubicacion:{t:'Ubicación',list:UBI},estado:{t:'Estado',ty:'sel',op:EA},
+  baja:{t:'T. baja (€)',ty:'num',min:0,max:999,st:.5},media:{t:'T. media (€)',ty:'num',min:0,max:999,st:.5},alta:{t:'T. alta (€)',ty:'num',min:0,max:999,st:.5},
+  nota:{ty:'html',ancho:1,h:g=>`<span class="sub">Las tarifas son de la categoría ${esc(g.ed.categoria)}: si las cambia, se aplican a todas sus parcelas. Hoy es temporada ${TEMP[temporada(HOY)]}.</span>`},
+  servicios:{t:'Servicios',ty:'check',op:[['luz','Toma de luz'],['agua','Toma de agua'],['desague','Desagüe'],['setos','Delimitada por setos'],['sombra','Zona de sombra']]}},
+ grupos:[['1. Datos generales y ubicación',['codigo','tamano','categoria','ubicacion','estado']],['2. Tarifas por temporada (€ / noche)',['baja','media','alta','nota']],['3. Servicios y características',['servicios']]],
+ copia:x=>{const t=TAR[x.categoria];return{...x,servicios:[...x.servicios],baja:t[0],media:t[1],alta:t[2],_cat:x.categoria}},
+ nuevo:()=>({codigo:siguiente('P-',alojamientos().map(a=>a.codigo),2),tamano:70,categoria:'Mediana',ubicacion:'',estado:'Libre',servicios:['luz'],baja:TAR.Mediana[0],media:TAR.Mediana[1],alta:TAR.Mediana[2],_cat:'Mediana',fila:-1,col:-1}),
+ vivo:g=>{if(g.ed._cat!==g.ed.categoria){const t=TAR[g.ed.categoria];Object.assign(g.ed,{baja:t[0],media:t[1],alta:t[2],_cat:g.ed.categoria});g.pintarFicha()}},
+ validar:(e,act)=>limpia({codigo:codigoUnico(e.codigo,alojamientos(),act,'P-10'),tamano:rango(e.tamano,10,500,'El tamaño debe estar entre 10 y 500 m².'),ubicacion:req(e.ubicacion,'Indique dónde está la parcela dentro del camping.'),
+  baja:rango(e.baja,0,999,'Precio entre 0 y 999 €.'),media:rango(e.media,0,999,'Precio entre 0 y 999 €.'),alta:rango(e.alta,0,999,'Precio entre 0 y 999 €.')}),
+ guardar:(e,act)=>{const o=act||{fila:-1,col:-1};renombrar(act&&act.codigo,e.codigo.trim().toUpperCase());Object.assign(o,{codigo:e.codigo.trim().toUpperCase(),tamano:e.tamano,categoria:e.categoria,ubicacion:e.ubicacion.trim(),estado:e.estado,servicios:e.servicios});TAR[e.categoria]=[e.baja,e.media,e.alta];if(!act)parcelas.push(o);return o},
+ bloquea:bloqueaAloj},
+
+bungalows:{titulo:'Gestión de bungalows',uno:'bungalow',datos:bungalows,id:x=>x.codigo,cont:()=>contAloj(bungalows),galeria:1,
+ filtros:[{n:'e',t:'Estado',v:EA,g:x=>x.estado},{n:'t',t:'Tipo',v:TIPOS,g:x=>TIPOS.includes(x.tipo)?x.tipo:TIPOS[0]}],texto:x=>[x.codigo,x.tipo,x.ubicacion,x.estado].join(' '),
+ cols:[{t:'Cód.',g:x=>x.codigo},{t:'Tipo',g:x=>x.tipo},{t:'Tam.',g:x=>x.tamano+' m²',s:x=>x.tamano},{t:'Cap. máx.',g:x=>x.capacidad+' pers.',s:x=>x.capacidad},{t:'Estado',g:x=>x.estado,e:1},{t:'Precio',g:x=>x.precio+' €',s:x=>x.precio}],
+ campos:{codigo:{t:'Código'},tamano:{t:'Tamaño (m²)',ty:'num',min:10,max:300,st:5},estado:{t:'Estado',ty:'sel',op:EA},tipo:{t:'Tipo',list:TIPOS},capacidad:{t:'Capacidad máx. (personas)',ty:'num',min:1,max:12},precio:{t:'Precio / noche (€)',ty:'num',min:1,max:2000,st:5},
+  ubicacion:{t:'Ubicación',list:UBI},estancia:{t:'Estancia mínima (noches)',ty:'num',min:1,max:30},descripcion:{t:'Descripción',ty:'area',ancho:1},
+  equip:{t:'Equipamiento',ty:'check',op:[['menaje','Menaje de cocina'],['micro','Microondas'],['clima','Aire acondicionado / calefacción'],['ropa','Ropa de cama y toallas'],['wifi','Conexión Wi-Fi']]}},
+ grupos:[['1. Datos generales y ubicación',['codigo','tamano','estado','tipo','capacidad','precio','ubicacion','estancia']],['2. Descripción del alojamiento',['descripcion']],['3. Servicios y equipamiento',['equip']]],
+ copia:x=>({...x,equip:[...x.equip],fotos:[...x.fotos]}),
+ nuevo:()=>({codigo:siguiente('B-',alojamientos().map(a=>a.codigo),2),tamano:45,estado:'Libre',tipo:'',capacidad:4,precio:85,ubicacion:'',estancia:2,descripcion:'',equip:['menaje','micro','ropa','wifi'],fotos:[]}),
+ validar:(e,act)=>{const ex=act&&reservas.find(r=>r.estado!=='Finalizada'&&r.aloj===act.codigo&&r.ocupantes>e.capacidad);
+  return limpia({codigo:codigoUnico(e.codigo,alojamientos(),act,'B-16'),tamano:rango(e.tamano,10,300,'El tamaño debe estar entre 10 y 300 m².'),tipo:req(e.tipo,'Elija o escriba el tipo de bungalow.'),
+  capacidad:rango(e.capacidad,1,12,'La capacidad debe estar entre 1 y 12 personas.')||(ex?`La reserva ${ex.id} tiene ${ex.ocupantes} ocupantes: la capacidad no puede ser menor.`:null),
+  precio:rango(e.precio,1,2000,'Escriba un precio entre 1 y 2000 €.'),ubicacion:req(e.ubicacion,'Indique dónde está el bungalow.'),estancia:rango(e.estancia,1,30,'Entre 1 y 30 noches.')})},
+ guardar:(e,act)=>{const o=act||{fila:-1,col:-1};renombrar(act&&act.codigo,e.codigo.trim().toUpperCase());Object.assign(o,{...e,codigo:e.codigo.trim().toUpperCase(),tipo:e.tipo.trim(),ubicacion:e.ubicacion.trim(),fila:o.fila,col:o.col});if(!act)bungalows.push(o);return o},
+ bloquea:bloqueaAloj},
+
+reservas:{titulo:'Gestión de reservas',uno:'reserva',gen:'a',datos:reservas,id:x=>x.id,modos:[['lista','Lista'],['calendario','Calendario'],['estancias','Estancias']],
+ cont:()=>[['Activas','var(--blibre)',reservas.filter(r=>r.estado!=='Finalizada').length],['Llegadas hoy','var(--bcur)',reservas.filter(r=>+r.entrada===+HOY&&(r.estado==='Pendiente'||r.estado==='Confirmada')).length],['Salidas hoy','var(--blim)',reservas.filter(r=>+r.salida===+HOY&&r.estado==='En curso').length],['Pendientes','var(--brep)',reservas.filter(r=>r.estado==='Pendiente').length]],
+ filtros:[{n:'e',t:'Estado',v:ER,g:x=>x.estado},{n:'t',t:'Alojamiento',v:['Parcela','Bungalow'],g:x=>x.aloj.startsWith('B')?'Bungalow':'Parcela'}],
+ texto:x=>[x.id,x.titular,x.aloj,x.estado,x.correo,...x.telefonos,fmt(x.entrada),fmt(x.salida)].join(' '),
+ cols:[{t:'ID',g:x=>x.id},{t:'Titular',g:x=>x.titular},{t:'Alojamiento',g:x=>x.aloj},{t:'Entrada',g:x=>fmt(x.entrada),s:x=>+x.entrada},{t:'Salida',g:x=>fmt(x.salida),s:x=>+x.salida},{t:'Ocup.',g:x=>x.ocupantes+' pers.',s:x=>x.ocupantes},{t:'Estado',g:x=>x.estado,e:1}],
+ campos:{id:{t:'ID reserva'},entrada:{t:'Fecha entrada',ty:'date'},salida:{t:'Fecha salida',ty:'date'},tipoA:{t:'Tipo',ty:'radio',op:['Parcela','Bungalow'],re:1,borra:'aloj'},
+  aloj:{t:'Alojamiento',ty:'sel',op:e=>[['','Elegir…'],...(e.tipoA==='Bungalow'?bungalows:parcelas).map(a=>[a.codigo,`${a.codigo} - ${esParcela(a)?a.categoria:a.tipo} (máx. ${capacidad(a)}p)`])]},
+  hLlegada:{t:'Hora llegada est.',ty:'sel',op:HORAS},hSalida:{t:'Hora salida est.',ty:'sel',op:HORAS},estado:{t:'Estado de la reserva',ty:'sel',op:ER},
+  importe:{ty:'html',h:()=>'<div class="importe" id="impBox"></div>'},
+  titular:{t:'Titular de la reserva'},ocupantes:{t:'Nº ocupantes',ty:'num',min:1,max:12},correo:{t:'Correo electrónico (opcional)'},telefonos:{t:'Teléfono/s',ty:'lista',ph:'612 345 678',val:t=>telOk(t)?null:'Teléfono no válido: escriba entre 9 y 15 cifras (puede empezar por +).'},
+  extras:{t:'Solicitudes especiales',ty:'check',op:[['cuna','Solicita cuna'],['movilidad','Movilidad reducida'],['menaje','Menaje concreto']]},obs:{t:'Observaciones',ty:'area',ancho:1}},
+ grupos:[['1. Alojamiento y fechas de estancia',['id','entrada','salida','tipoA','aloj','hLlegada','hSalida','estado','importe']],['2. Datos del cliente y ocupantes',['titular','ocupantes','correo','telefonos']],['3. Solicitudes especiales y observaciones',['extras','obs']]],
+ copia:x=>({...x,telefonos:[...x.telefonos],tipoA:x.aloj.startsWith('B')?'Bungalow':'Parcela',extras:['cuna','movilidad','menaje'].filter(k=>x[k])}),
+ nuevo:p=>{const a=p&&p.a,d=p?p.d:HOY,s=new Date(d);s.setDate(s.getDate()+Math.max(2,a?estMin(a):2));return{id:siguiente('R-',reservas.map(r=>r.id),3),entrada:d,salida:s,tipoA:a&&!esParcela(a)?'Bungalow':'Parcela',aloj:a?a.codigo:'',hLlegada:'16:00',hSalida:'12:00',estado:'Pendiente',titular:'',ocupantes:2,correo:'',telefonos:[],extras:[],obs:''}},
+ vivo:g=>{const e=g.ed,a=buscarAloj(e.aloj),b=$('#impBox');if(!b)return;if(!a||!e.entrada||!e.salida||e.salida<=e.entrada){b.innerHTML='<span class="sub">Importe estimado</span><br><b>—</b><br><span class="sub">Elija alojamiento y fechas válidas.</span>';return}
+  const n=noches(e.entrada,e.salida),tem=[...new Set(Array.from({length:n},(_,i)=>{const d=new Date(e.entrada);d.setDate(d.getDate()+i);return TEMP[temporada(d)]}))];
+  b.innerHTML=`<span class="sub">Importe estimado</span><br><b>${eur(importe(a,e.entrada,e.salida))}</b><br><span class="sub">${esParcela(a)?`${n} noches · tarifa ${a.categoria}, temporada ${tem.join(' / ')}`:`${n} noches × ${a.precio} €`}</span>`},
+ validar:(e,act)=>{const er={},a=buscarAloj(e.aloj);
+  if(!e.id.trim())er.id='Escriba el identificador (por ejemplo, R-121).';else if(reservas.some(r=>r!==act&&r.id.toUpperCase()===e.id.trim().toUpperCase()))er.id=`Ya existe la reserva ${e.id.trim().toUpperCase()}.`;
+  if(!e.entrada)er.entrada='Elija la fecha de entrada.';if(!e.salida)er.salida='Elija la fecha de salida.';
+  if(e.entrada&&e.salida&&e.salida<=e.entrada)er.entrada='La fecha de entrada es igual o posterior a la de salida.';else if(!act&&e.entrada&&e.entrada<HOY)er.entrada='Una reserva nueva no puede empezar antes de hoy.';
+  if(!a)er.aloj='Elija el tipo y el alojamiento.';else if(e.entrada&&e.salida&&e.salida>e.entrada){const s=e.estado!=='Finalizada'&&solapa(a.codigo,e.entrada,e.salida,act);if(s)er.aloj=`${a.codigo} no está disponible: la reserva ${s.id} lo ocupa del ${fmt(s.entrada)} al ${fmt(s.salida)}.`;
+   const n=noches(e.entrada,e.salida);if(n<estMin(a))er.salida=`${a.codigo} exige una estancia mínima de ${estMin(a)} noches (ahora son ${n}).`}
+  if(isNaN(e.ocupantes)||e.ocupantes<1||e.ocupantes>12)er.ocupantes='Indique entre 1 y 12 ocupantes.';else if(a&&e.ocupantes>capacidad(a))er.ocupantes=`${a.codigo} admite como máximo ${capacidad(a)} personas.`;
+  if(!e.titular.trim())er.titular='Escriba el nombre del titular.';if(e.correo.trim()&&!mailOk(e.correo))er.correo='Correo no válido. Ejemplo: nombre@dominio.es';
+  if(!e.telefonos.length)er.telefonos='Añada al menos un teléfono y pulse +.';return er},
+ avisos:(e,act)=>{const a=buscarAloj(e.aloj);return a&&a.estado==='En reparación'&&(!act||act.aloj!==a.codigo)?['Alojamiento en reparación',`${a.codigo} está ahora en reparación. ¿Desea guardar la reserva de todos modos?`]:null},
+ guardar:(e,act)=>{const o=act||{},antes=act&&act.estado,a=buscarAloj(e.aloj);Object.assign(o,{id:e.id.trim().toUpperCase(),aloj:e.aloj,entrada:e.entrada,salida:e.salida,hLlegada:e.hLlegada,hSalida:e.hSalida,estado:e.estado,titular:e.titular.trim(),ocupantes:e.ocupantes,correo:e.correo.trim(),telefonos:e.telefonos,cuna:e.extras.includes('cuna'),movilidad:e.extras.includes('movilidad'),menaje:e.extras.includes('menaje'),obs:e.obs});
+  if(e.estado==='En curso'&&antes!=='En curso')a.estado='Ocupado';else if(antes==='En curso'&&e.estado==='Finalizada')a.estado='En limpieza';if(!act)reservas.push(o);return o},
+ extra:o=>` Importe: ${eur(importe(buscarAloj(o.aloj),o.entrada,o.salida))}.`,
+ alEliminar:(r,solo)=>{if(solo)return r.estado==='En curso'?'\n\nLa estancia está en curso: el alojamiento quedará pendiente de limpieza.':'';if(r.estado==='En curso'){const a=buscarAloj(r.aloj);if(a)a.estado='En limpieza'}}},
+
+monitores:{titulo:'Gestión de monitores',uno:'monitor',datos:monitores,id:x=>x.id,foto:1,
+ cont:()=>[['Activos','var(--blibre)',monitores.filter(m=>m.activo).length],['Inactivos','var(--bocu)',monitores.filter(m=>!m.activo).length],['Con restricción horaria','var(--blim)',monitores.filter(m=>m.activo&&m.disponibilidad!=='Completa').length]],
+ filtros:[{n:'d',t:'Disponibilidad',v:DISP,g:x=>x.disponibilidad},{n:'a',t:'Estado',v:['Activo','Inactivo'],g:x=>x.activo?'Activo':'Inactivo'}],texto:x=>[x.id,x.nombre,...x.telefonos,...x.correos,x.idiomas.join(' '),x.formacion].join(' '),
+ cols:[{t:'ID',g:x=>x.id},{t:'Nombre y apellidos',g:x=>x.nombre},{t:'Teléfono',g:x=>x.telefonos[0]||''},{t:'Idiomas',g:x=>x.idiomas.map(i=>i.toUpperCase()).join(' / ')},{t:'Disponibilidad',g:x=>x.activo?x.disponibilidad:'Inactivo',e:1}],
+ campos:{nombre:{t:'Nombre y apellidos',ancho:1},id:{t:'ID'},fotoH:{ty:'html',ancho:1,h:g=>`<label class="sub">Foto</label><div class="fila" style="align-items:flex-end;gap:12px"><div class="foto">${g.ed.foto?`<img src="${esc(g.ed.foto)}" alt="Foto del monitor">`:ico('users','style="width:54px;height:54px"')}</div><label class="btn">${ico('up')}Subir foto<input type="file" id="mFoto" accept="image/*" hidden></label></div>`},
+  correos:{t:'Correo/s electrónico/s',ty:'lista',ph:'nombre@dominio.es',val:t=>mailOk(t)?null:'Correo no válido. Ejemplo: nombre@dominio.es'},telefonos:{t:'Teléfono/s',ty:'lista',ph:'612 345 678',val:t=>telOk(t)?null:'Teléfono no válido: escriba entre 9 y 15 cifras.'},
+  formacion:{t:'Formación / titulación',ty:'area',ancho:1},idiomas:{t:'Idiomas',ty:'check',op:[['es','Español'],['en','Inglés'],['fr','Francés'],['de','Alemán']]},
+  disponibilidad:{t:'Disponibilidad horaria',ty:'sel',op:DISP},activo:{t:'Monitor activo esta temporada',ty:'bool'},restricciones:{t:'Observaciones sobre la disponibilidad',ty:'area',ancho:1},
+  acts:{ty:'html',ancho:1,h:g=>{if(g.nuevo)return'';const l=actividades.filter(a=>a.monitores.includes(g.sel.id)).map(a=>`${a.nombre} (${a.hIni} - ${a.hFin})`);return`<span class="sub">${l.length?'Actividades asignadas: '+esc(l.join(', ')):'No tiene actividades asignadas.'}</span>`}}},
+ grupos:[['1. Datos personales y contacto',['nombre','id','fotoH','correos','telefonos']],['2. Formación e idiomas',['formacion','idiomas']],['3. Restricciones de disponibilidad',['disponibilidad','activo','restricciones','acts']]],
+ copia:x=>({...x,telefonos:[...x.telefonos],correos:[...x.correos],idiomas:[...x.idiomas]}),
+ nuevo:()=>({id:siguiente('M-',monitores.map(m=>m.id),2),nombre:'',telefonos:[],correos:[],idiomas:['es'],disponibilidad:'Completa',activo:true,formacion:'',restricciones:'',foto:''}),
+ validar:(e,act)=>limpia({id:!e.id.trim()?'Escriba el código (por ejemplo, M-08).':monitores.some(m=>m!==act&&m.id.toUpperCase()===e.id.trim().toUpperCase())?`Ya existe el monitor ${e.id.trim().toUpperCase()}.`:null,
+  nombre:req(e.nombre,'Escriba el nombre y los apellidos.'),telefonos:e.telefonos.length?null:'Añada al menos un teléfono y pulse +.',idiomas:e.idiomas.length?null:'Marque al menos un idioma.'}),
+ avisos:(e,act)=>{if(!act)return null;const p={activo:e.activo,disponibilidad:e.disponibilidad},l=actividades.filter(a=>a.monitores.includes(act.id)&&!disponible(p,hmin(a.hIni),hmin(a.hFin)));
+  return l.length?['Aviso de disponibilidad',`Con estos cambios, ${e.nombre} no podrá cubrir estas actividades:\n${l.map(a=>`• ${a.nombre} (${a.hIni} - ${a.hFin})`).join('\n')}\n\n¿Desea guardar de todos modos?`]:null},
+ guardar:(e,act)=>{const o=act||{},nuevoId=e.id.trim().toUpperCase();if(act&&act.id!==nuevoId)actividades.forEach(a=>a.monitores=a.monitores.map(m=>m===act.id?nuevoId:m));Object.assign(o,{...e,id:nuevoId,nombre:e.nombre.trim()});if(!act)monitores.push(o);return o},
+ alEliminar:(m,solo)=>{const l=actividades.filter(a=>a.monitores.includes(m.id));if(solo)return l.length?`\n\nSe quitará de: ${l.map(a=>a.nombre).join(', ')}.`:'';l.forEach(a=>a.monitores=a.monitores.filter(x=>x!==m.id))}},
+
+actividades:{titulo:'Gestión de actividades',uno:'actividad',gen:'a',datos:actividades,id:x=>x.codigo,
+ cont:()=>[['Con plazas','var(--blibre)',actividades.filter(a=>a.inscritos<a.cupoMax).length],['Llenas','var(--bocu)',actividades.filter(a=>a.inscritos>=a.cupoMax).length],['Sin cupo mínimo','var(--blim)',actividades.filter(a=>a.inscritos<a.cupoMin).length]],
+ filtros:[{n:'d',t:'Destinatarios',v:['Niños','Adultos','Todos'],g:x=>x.destinatarios},{n:'c',t:'Cupo',v:['Plazas libres','Llena','Sin mínimo'],g:x=>x.inscritos>=x.cupoMax?'Llena':x.inscritos<x.cupoMin?'Sin mínimo':'Plazas libres'}],
+ texto:x=>[x.codigo,x.nombre,x.area,x.dias,x.destinatarios,...x.monitores.map(i=>(monitores.find(m=>m.id===i)||{}).nombre)].join(' '),
+ cols:[{t:'Cód.',g:x=>x.codigo},{t:'Actividad',g:x=>x.nombre},{t:'Horario',g:x=>`${x.hIni} - ${x.hFin}`,s:x=>x.hIni},{t:'Destinatarios',g:x=>x.destinatarios},{t:'Cupo',g:x=>`${x.inscritos} / ${x.cupoMax}`,s:x=>x.inscritos/x.cupoMax},{t:'Monitor/es',g:x=>x.monitores.map(i=>(monitores.find(m=>m.id===i)||{nombre:i}).nombre).join(', ')}],
+ campos:{codigo:{t:'Código'},nombre:{t:'Actividad'},area:{t:'Área del camping',list:AREAS},
+  monitores:{t:'Monitor/es',ty:'lista',op:()=>monitores.map(m=>[m.id,`${m.id} · ${m.nombre}${!m.activo?' (inactivo)':m.disponibilidad!=='Completa'?' ('+m.disponibilidad.toLowerCase()+')':''}`])},
+  destinatarios:{t:'Destinatarios',ty:'radio',op:['Niños','Adultos','Todos']},dias:{t:'Días'},hIni:{t:'Hora inicio',ty:'sel',op:HORAS},hFin:{t:'Hora fin',ty:'sel',op:HORAS},
+  cupoMin:{t:'Cupo mín.',ty:'num',min:0,max:200},cupoMax:{t:'Cupo máx.',ty:'num',min:1,max:200},inscritos:{t:'Inscritos',ty:'num',min:0,max:200},precioHora:{t:'Precio / hora (€)',ty:'num',min:0,max:500,st:.5},precioMes:{t:'Precio / mes (€)',ty:'num',min:0,max:2000,st:5},
+  descripcion:{t:'Descripción',ty:'area'},materiales:{t:'Materiales / equipamiento',ty:'area'}},
+ grupos:[['1. Datos generales',['codigo','nombre','area','monitores','destinatarios']],['2. Horario, cupos y tarifas',['dias','hIni','hFin','cupoMin','cupoMax','inscritos','precioHora','precioMes']],['3. Descripción y equipamiento',['descripcion','materiales']]],
+ copia:x=>({...x,monitores:[...x.monitores]}),
+ nuevo:()=>({codigo:siguiente('A-',actividades.map(a=>a.codigo),2),nombre:'',area:'',monitores:[],destinatarios:'Todos',dias:'',hIni:'10:00',hFin:'11:00',cupoMin:4,cupoMax:15,inscritos:0,precioHora:0,precioMes:0,descripcion:'',materiales:''}),
+ validar:(e,act)=>{const er={};if(!e.codigo.trim())er.codigo='Escriba el código (por ejemplo, A-05).';else if(actividades.some(a=>a!==act&&a.codigo.toUpperCase()===e.codigo.trim().toUpperCase()))er.codigo='Ya existe ese código.';
+  if(!e.nombre.trim())er.nombre='Escriba el nombre de la actividad.';if(!e.area.trim())er.area='Elija el área del camping.';if(!e.monitores.length)er.monitores='Asigne al menos un monitor: elíjalo y pulse +.';if(!e.dias.trim())er.dias='Indique qué días se realiza.';
+  if(hmin(e.hFin)<=hmin(e.hIni))er.hFin='La hora de fin debe ser posterior a la de inicio.';
+  for(const[k,min,max]of[['cupoMin',0,200],['cupoMax',1,200],['inscritos',0,200],['precioHora',0,500],['precioMes',0,2000]])if(isNaN(e[k])||e[k]<min||e[k]>max)er[k]=`Escriba un valor entre ${min} y ${max}.`;
+  if(!er.cupoMin&&!er.cupoMax&&e.cupoMin>e.cupoMax)er.cupoMin='El cupo mínimo no puede ser mayor que el cupo máximo.';if(!er.inscritos&&!er.cupoMax&&e.inscritos>e.cupoMax)er.inscritos='Hay más inscritos que plazas: aumente el cupo máximo.';return er},
+ avisos:e=>{const l=e.monitores.map(i=>monitores.find(m=>m.id===i)).filter(m=>m&&!disponible(m,hmin(e.hIni),hmin(e.hFin)));return l.length?['Monitor no disponible',`Estos monitores no están disponibles de ${e.hIni} a ${e.hFin}:\n${l.map(m=>`• ${m.nombre} (${m.activo?m.disponibilidad.toLowerCase():'inactivo'})`).join('\n')}\n\n¿Desea guardar la actividad de todos modos?`]:null},
+ guardar:(e,act)=>{const o=act||{};Object.assign(o,{...e,codigo:e.codigo.trim().toUpperCase(),nombre:e.nombre.trim(),area:e.area.trim(),dias:e.dias.trim()});if(!act)actividades.push(o);return o},
+ alEliminar:(a,solo)=>solo&&a.inscritos>0?`\n\nTiene ${a.inscritos} personas inscritas.`:''}
+};
+$('#estadoIco').innerHTML=ico('ok','style="color:var(--verde)"');
+$('#lUsuario').focus();
+}
+</script>
+</body>
+</html>
